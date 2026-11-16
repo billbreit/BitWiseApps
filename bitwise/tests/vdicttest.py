@@ -372,4 +372,6 @@ if __name__=='__main__':
     print('vdict: ', vd)
     print()
     # print('dict   ', dd)   # order in mpy is 'a', 'c', 'b'
+    
+    """Python 3.12 on Windows 11 is giving a Fatal Python Error, thread contention ?"""
 

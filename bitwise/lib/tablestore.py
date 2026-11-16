@@ -89,6 +89,8 @@ TableDef = namedtuple('TableDef', TDef_fields)
      ptype:type, python type
 """
 CDef_fields = ['cname', 'default', 'ptype']
+# CDef_fields = ['cname', 'default', 'ptype', 'validations']
+
 ColDef = namedtuple('ColDef', CDef_fields)
 
 

@@ -32,6 +32,7 @@ from lib.core.functools import partial
 from lib.core.getset import i_get, i_set,  a_get, a_set
 from lib.vdict import VolatileDict, RO, checkstats
 
+# TODO: figure out debugging
 MDEBUG = False    # need for both code debugging and iomap debugging
 # MDEBUG = True   # need for both code debugging and iomap debugging
 EDEBUG = False    # name clash with EDEBUG in IOEngine
@@ -69,16 +70,17 @@ del (x, xx, XX, xxx, XXX)
 def detect_reference_loops( dd:dict[str, list[str]]) -> set:
     """Detect reference chain loops in dictionary.  Python and 
        MicroPython might give different answers based on
-       ordered versus non-ordered default dictionaries.   
+       ordered versus non-ordered set/dictionary defaults.   
     """
 
     def chase( key: str, seen:list[str] = None ):
-        """ Recursive descent."""
+        """ Recursive descent, slightly optimized."""
     
         seen = seen or []
         
         for ck in dd[key]:
-            if ck in terminals:
+            if ck in terminals or \
+               ck in visited:
                 continue
             elif ck == key or ck in seen:
                 loops.add(ck)
@@ -88,16 +90,14 @@ def detect_reference_loops( dd:dict[str, list[str]]) -> set:
 
     terminals = [ k for k, v in dd.items() if v == [] ]
     keys = [ k for k, v in dd.items() if v != [] ]
+    visited = []
     loops =set()
 
     for k in keys:
         chase(k)
+        visited.append(k)
 
     return loops    
-
-
-
-
 
 
 """ ### Map ###
@@ -135,7 +135,6 @@ Haven't figured out mixed positional and keyword calls, can pass a dict
 param to a stub function and let it resolve **dict keywords. TBD
 """
 
-
 mnames = ['wrap',     # wrapper: get or set 'wrap action', or func-> func as 'constructor'
           'target',   # func: target of write ( update), wrap is setter
           'params',   # list[AnyType]: param of wrap if target = None, else values key names for target
@@ -160,14 +159,16 @@ def MM( wrap: 'FuncRef' = None,
     """Simple MakeMap helper function ( no namedtuple defaults in mpy ).
        Probably more 'namedtuple plus' checks and validations here.
 
+       { 'actionkey': MM( target = myobj.setval,
+                          params = ['thenewval'] }
+                          
+       # generates ->
+                          
        { 'actionkey': Map( wrap = None,
-                           target = myobj.settval,
+                           target = myobj.setval,
                            params = ['thenewval'],
                            vreturn = None,
-                           chain = None ) }
-
-       { 'actionkey': MM( target = myobj.settval,
-                          params = ['thenewval'] }
+                           chain = []) }
 
        """
     mwrap = wrap
@@ -384,8 +385,9 @@ class IOMapper(object):
         if isinstance(chain, str):
             chain = [chain]
 
-        if chain:   # post-processing, note can be recursive, careful.
-                    # May pass values forward via values dict
+        if chain:   # post-processing, no recursive references.
+                    # May pass values forward via values dict.
+                    # Actions in chain will chain their own actions. 
                     # Updates to same vdict key within chain are bug bait.
             for ch in chain:
                 r = self.read(ch)  # no returns, mostly for values dict sync
@@ -721,8 +723,7 @@ and 'led_state' so values are in sync with fan.ON.")
 
     some_ntuple = Person(*some_tuple)
 
-    # using values dict only, no direct obj references,
-    # except for get/sets, JSONible as str->namedtuple ?
+    # Central info structure,  IOMap uses extensively. 
     # RO() is read only, MM() is make map.
 
     vd2 = VolatileDict([('a', 0),
@@ -736,6 +737,11 @@ and 'led_state' so values are in sync with fan.ON.")
                         ('address', ''),
                         RO('some_ntuple', some_ntuple),
                         ('newval', 9999)])
+                  
+    # IOMap uses values dict only, no direct obj references,
+    # except for get/sets, JSONible as str->namedtuple ?
+    # There can be exceptions such as lambdas etc., but not
+    # JSONible without JSONFileLoader conversions.
 
     iom2 = { 'so_get_a':       MM( wrap=a_get('a'),
                                   params='some_obj',

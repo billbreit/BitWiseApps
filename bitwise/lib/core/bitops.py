@@ -35,7 +35,8 @@ def py_bitlength( bint: int ) -> int:
     return bint.bit_length()
 
 def py_logar2( bint:int ) -> int:
-    """equivalent to floor(log2(x)) but faster, returns int not float."""
+    """Equivalent to floor(log2(x)) but faster, returns int not float.
+       More like a 'find top bit' function than true log.  """
 
     if bint < 0: return None  # error
     if bint == 0: return 0   # rather than error
@@ -133,8 +134,9 @@ def power2(power: int) -> int:
     return 1 << power
 
 def bit_indexes(bint: int) -> list[int]:
-    """Make list of ints for indexes of bits that are set. Indexes are
-       essentially the same as base-2 exponents.
+    """Make list of ints for indexes of bits that are set.  This is
+       essentially the same as 'decoding' a bit integer into a  list 
+       of power2 exponents. 
        For example: bit_indexes(23) => [0, 1, 2, 4]
                     2^0 + 2^1 + 2^2 + 2^4 = 23 b10111
     """
@@ -151,8 +153,9 @@ def bit_indexes(bint: int) -> list[int]:
     return bit_idx
     
 def from_bit_indexes( indexes: list[int] ) -> int:
-    """Make int from list of indexes,
-    from_bit_indexes([0, 1, 2, 4])  => 23 b10111 """
+    """Make int from list of indexes,  Essentially the same as 'encoding'
+       a list of power2 exponents into a bit integer.  
+       Ex. from_bit_indexes([0, 1, 2, 4])  => 23 b10111. """
     
     bint = 0
     for i in indexes:
@@ -287,7 +290,7 @@ def bit_insert(bint: int, index: int, value: int = 0) -> int:
     
     
 """ Multi-bit/Bitslice operations, optimized, faster than theoretical limit,
-    possilby due to hardware int vectorization support."""
+    possibly due to hardware int vectorization support."""
 
 def bitslice_get(bint: int, index: int, bit_len: int) -> int:
     """Return bitlength bits at index."""  

@@ -55,8 +55,8 @@ from jfloader import JSONFileLoader
 
 from lib.core.utils import is_micropython
 from lib.core.gentools import chain
-from lib.core.bitops import power2, bit_indexes, diff, diffTrue, diffFalse, \
-                            all_of, none_of, bitslice_set
+from lib.core.bitops import power2, bit_indexes, diff, diffTrue, \
+                            diffFalse, all_of, none_of, bitslice_set
 
 from lib.evaluator import Evaluator, Condition
 
@@ -869,8 +869,7 @@ class MonitorEngine(IOEngineBase):
     _export_attrs = ['mapper', 'evaluator', 'conditions', 'read_keys',
                      'cond_macros', 'conflict_sets', 'condition_set',
                      'action_trigger_xref', 'cond_actions_xref', 'key_conds_xref',
-                     'cond_keys_xref', 'keys_used', 'actions_last_cycle',
-                     'last_known_cond_evals' ]
+                     'cond_keys_xref', 'keys_used', 'last_known_cond_evals' ]
 
     def __init__(self, *args, **kwargs):
 
@@ -937,18 +936,18 @@ class MonitorEngine(IOEngineBase):
              due to narrow value ranges, for instance.
         """
         
-        def find_changed_keys():
+        def find_changed_keys() -> list[int]:
         
             return [ self.values.vkeys[index] for index in
             bit_indexes(self.values.changed & self.keys_used)]
             
-        def find_changed_conditions(changed_keys):
+        def find_changed_conditions(changed_keys:list[str]) -> int:
             conds_changed = 0
             for key in changed_keys:
                 conds_changed |= self.key_conds_xref[key]
             return conds_changed
                 
-        def evaluate_changed_conditions(conds_changed):
+        def evaluate_changed_conditions(conds_changed:int) -> int:
         
             new_cond_evals = self.cond_evals
 
@@ -964,7 +963,7 @@ class MonitorEngine(IOEngineBase):
                                            
             return new_cond_evals
             
-        def find_changed_actions(cond_eval_diff_true):
+        def find_changed_actions(cond_eval_diff_true: int) -> int:
             actions_changed = 0
             for cond_index in bit_indexes(cond_eval_diff_true):
                 if EDEBUG: print(f'  cond {cond_index} {self.cond_actions_xref[cond_index]:010b}')
@@ -1017,7 +1016,7 @@ class MonitorEngine(IOEngineBase):
         cond_eval_diff_f = diffFalse(self.cond_evals, new_cond_evals)
 
         # On first pass, need cond diffs from changed keys to get actions,
-        # but won't other bind other T/F cond evals, force init.
+        # but won't bind other T/F cond evals, force init.
 
         if self.cond_evals == 0:
             self.evaluate_all_conds()  # assume is first pass
