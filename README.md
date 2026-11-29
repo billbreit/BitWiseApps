@@ -26,7 +26,9 @@ The IOengine and Fan Engine Demo are in mid-stage development.  The real struggl
 
 **fan_monitor.py**: A demo of the 'Monitor' version of the IOEngine.  It uses a more sophisticated and fairly tricky algorithm by detecting changes in the values dictionary and chasing dependencies to the action trigger rules, only testing actions where triggering conditions might have changed from false to true in the previous binding cycle.  The algorithm also accounts for a second situation where no underlying values changed for running actions that are still true, that is, if none of its conditions have changed to false, then keep going.
 
-All in all, it seems to save testing of about 30% of actions across cycles, at the cost of significant overhead. My guess is that the break-even point is about 20-30 action rules, depending on the volatility of values used in triggers.  [ Needs Testing ! ].  
+All in all, it seems to save testing of about 30% of actions across cycles, at the cost of significant overhead. My guess is that the break-even point is about 20-30 action rules, depending on the volatility of values used in triggers.  [ Needs Testing ! ]. 
+
+Note that while Monitor engine breaks the straight O(N^2) performance characteristic for CPU utilization, it is still O(N^2) for memory consumption, an important consideration for micro-controller deployment.    
 
 The basic IOEngine modules may also provide a basis for a simulation of a fairly complicated solar-powered water pump, to serve wildlife in deep drought situations.  See [Water for Wildlife project](https://github.com/billbreit/BitWiseApps/wiki/WaterForWildlife).
 
