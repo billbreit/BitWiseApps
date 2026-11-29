@@ -12,13 +12,11 @@ The directory structure:
 
 Current work-in-progress modules:
 
-**ioengine.py**: A prototype of an Event-Condition-Action engine to drive the IOMapper class.  The status of this module is 'barely beta', if that.  I have it set up to produce massive amounts of output, in sort of a 'visible engine' mode.  Set your terminal scrollback to at least 1000 lines.
+**ioengine.py**: A prototype of an Event-Condition-Action engine to drive the IOMapper class.  The status of this module is appproaching beta.  I have it set up to produce massive amounts of output, in sort of a 'visible engine' mode.  Once the code base stabilizes, I'll get rid of the print statements and do abbreviated logging instead.  In the meantime, set your terminal scroll-back to at least 1000 lines.
 
 It's a complicated little beast with lots of sharp edges and rough patches, but it runs well on Python and fairly well on micropython with **looong** load times building the major internal cross reference structures.  [ Note: preliminary testing seems to indicate that the bulk of load latency is coming from building imported classes and garbage collection rather than building internal structures.  We'll see. ]     
 
 IOEngine demonstates what may be an useful application of binary indexing to build small logic engines.  BIRM Technology ( Binary Indexing Run Mad ) !
-
-
 
  See the [IOEngine](https://github.com/billbreit/BitWiseApps/wiki/IOEngine) wiki page.
 
@@ -30,15 +28,15 @@ The IOengine and Fan Engine Demo are in mid-stage development.  The real struggl
 
 All in all, it seems to save testing of about 30% of actions across cycles, at the cost of significant overhead. My guess is that the break-even point is about 20-30 action rules, depending on the volatility of values used in triggers.  [ Needs Testing ! ].     
 
-**iomapper.py**: A module for generalizing external bind requests, saving a lot of gory details about call structure and parameters.  With a little logic thrown into the mix, it should provide a foundation for a fairly simple process engine.
+**iomapper.py**: A module for generalizing external bind requests, saving a lot of gory details about call structure and parameters.  With a little synchronization logic thrown into the mix, it provides a foundation for a fairly simple process engine.
 
-IOMapper needs critical attention in two areas: marshalling/shoehorning parameters and handling exceptions.  Currently, the mapper is doing nothing to handle exceptions.  To keep the controller/process engine moving, it may be better to let the caller do the deciding, or maybe just 'neuter' the exceptions into error messages in the values_dict.  Explicitly raising IOMapper exceptions should probably be limited to the initial validation of iomap.
+IOMapper needs critical attention in two areas: marshaling/shoehorning parameters and handling exceptions.  Currently, the mapper is doing nothing to handle exceptions.  To keep the controller/process engine moving, it may be better to let the caller do the deciding, or maybe just 'neuter' the exceptions into error messages in the values_dict.  Explicitly raising IOMapper exceptions should probably be limited to the initial validation of iomap.
 
-Another major issue is debugging the defintion of the IOMap.  The IOMapper approach is as bug-free as the equivalent Python code would be, which is to say not bug free.  The advantage is that the definition bugs are all in one place rather than scattered through multi-Ks of code.  There a few tools to help debug a particular iomap - there need to be more.  See [IOMapper](https://github.com/billbreit/BitWiseApps/wiki/IOMapper) wiki page.
+Another major issue is debugging the definition of the IOMap.  The IOMapper approach is as bug-free as the equivalent Python code would be, which is to say not bug free.  The advantage is that the definition bugs are all in one place rather than scattered through multi-Ks of code.  There a few tools to help debug a particular iomap - there need to be more.  See [IOMapper](https://github.com/billbreit/BitWiseApps/wiki/IOMapper) wiki page.
 
-**fan_example.py**: A non-trivial example of IOMapper using a product design simulation for a cheap and outrageously unreliable fan, made with the cheapest parts availible ( with a one week money-back guarantee, which is slightly shorter than the expected life-time of the fan ).  Be prepared for the dreaded DEADFAN exception !  Hey, I had to do the grind for multiple decades, so have some fun in my declining years.
+**fan_example.py**: This is Option B for deployment, converting the action triggers 'rules' into straight Python if statements.  It run faster and smaller, but lacks any flexibility in loading rule sets or ability to add action triggers dynamically.  
 
-The fan example may also provide a basis for a simulation of a fairly complicated solar-powered water pump, to serve wildlife in deep drought situations.  See [Water for Wildlife project](https://github.com/billbreit/BitWiseApps/wiki/WaterForWildlife).
+The basic IOEngine modules may also provide a basis for a simulation of a fairly complicated solar-powered water pump, to serve wildlife in deep drought situations.  See [Water for Wildlife project](https://github.com/billbreit/BitWiseApps/wiki/WaterForWildlife).
 
 #### bitwise/lib directory >
 
