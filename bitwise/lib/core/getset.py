@@ -1,7 +1,7 @@
 
-# Generalized Lookup Objects **************************************************#
+"""# Generalized Lookup Objects #
 
-# Ripped from Python 3 operators, with a functional makeover
+# Ripped from Python 3 operators, with a functional makeover """
 
 def attrgetter(attr, *attrs):
     """

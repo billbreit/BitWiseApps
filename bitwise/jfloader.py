@@ -1,4 +1,15 @@
-""" Debugging version of fsutils.JSONFileLoader"""
+"""
+module:     jfloader.py
+version:    v0.6.0
+sourcecode: https://github.com/billbreit/BitWiseApps
+copyleft:   2026 by Bill Breitmayer
+licence:    GNU GPL v3 or above
+author:     Bill Breitmayer
+
+Development/Debugging version of fsutils.JSONFileLoader
+
+Needs refactoring for common functions like restore list of
+tuple types."""
 
 import os
 import json

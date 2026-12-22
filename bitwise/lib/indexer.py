@@ -1,14 +1,14 @@
 """
 module:     indexer
-version:    v0.4.4
+version:    v0.6.0
 sourcecode: https://github.com/billbreit/BitWiseApps
-copyleft:   2024 by Bill Breitmayer
+copyleft:   2026 by Bill Breitmayer
 licence:    GNU GPL v3 or above
 author:     Bill Breitmayer
 
 Indexer for ListStore and inheritors.   Must be imported and set in
-ListStore instance as self.indexer = Indexer(args).  Less memory
-consumption.
+ListStore instance as self.indexer = Indexer(args).  Memory
+consumption is an issue on micro-controller deployment. 
 """
 
 try:

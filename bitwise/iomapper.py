@@ -1,8 +1,8 @@
 """
 module:     iomapper
-version:    v0.0.3
+version:    v0.6.0
 sourcecode: https://github.com/billbreit/BitWiseApps
-copyleft:   2024 by Bill Breitmayer
+copyleft:   2026 by Bill Breitmayer
 licence:    GNU GPL v3 or above
 author:     Bill Breitmayer
 
@@ -212,8 +212,20 @@ IOMapperDef = namedtuple('IOMapperDef', iomapper_fields)
 # Commands for the agenda mechanism, pass actions forward to
 # next binding cycle, in order to maintain valid values_changed flags.
 
-SetVal = namedtuple('SetVal', ['key', 'value'])  # value needs indirection
-Run = namedtuple('Run', ['action'])    # params override ?
+
+
+SetVal = namedtuple('SetVal', ['key', 'value'])
+#                             [ str, AnyType ]
+
+#  value in SetVal needs indirection, 
+#  ex. SetVal('key', Ref('source_key')) sets the value of 'key' to the 
+#  value of 'source' key in the local self.values dict.
+
+Ref = namedtuple('Ref', ['source_key'])
+
+# Simple command to run an action in the iomap
+
+Run = namedtuple('Run', ['action']) 
 
 
 class IOMapperError(Exception):
@@ -424,7 +436,11 @@ class IOMapper(object):
             if isinstance(command, SetVal):
                 if MDEBUG or EDEBUG:
                     print('     SetVal ', command.key, command.value)
-                self.values[command.key] = command.value
+                if isinstance(command.value, Ref):
+                    self.values[command.key] = \
+                        self.values[command.value.source_key]
+                else:
+                    self.values[command.key] = command.value
             elif isinstance(command, Run):
                 if MDEBUG or EDEBUG:
                     print('     Run ', command.action)
@@ -651,9 +667,12 @@ if __name__ == '__main__':
     iom.values['led_state'] = 44
     print('values after incorrect update of ', iom.values)
     nl()
+    
+    test_dict = { 'test': 999 }
 
     print('=== Init values dict - read_into_values() ===')
     iom.add_agenda(SetVal('testsetval', True))
+    iom.add_agenda(SetVal('testsetval2', Ref('led_state')))
     iom.add_agenda(Run('fan_on'))
     iom.read_into_values()
 

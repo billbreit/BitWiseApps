@@ -1,5 +1,5 @@
 # split out from tmodel6 v0.6
-# added 'eq', 'notall' validation
+# added 'all_eq', 'notall_eq' validation
 # used by rule engine code
 
 from collections import namedtuple, OrderedDict as odict
@@ -8,6 +8,7 @@ Condition = namedtuple('Condition', ['name_lhs', 'relation', 'name_rhs'])
 #                                    [ String,     String,     Any ]
 
 """
+Feature of the Future for inferencing
 
 RelationDef = namedtuple('RelationDef',
                          ['name', 'inverse', symmetric', 'transitive'])
@@ -127,11 +128,13 @@ class Evaluation(object):
         vlist.append(value)
         return len(set(vlist)) != 1
 
+    @staticmethod
     def typeof(value, *args):
         """arg[0] can be a Python type or tuple of types."""
 
         return isinstance(value, args[0])
 
+    @staticmethod
     def not_typeof(value, *args):
         """arg[0] can be a Python type or tuple of types."""
 

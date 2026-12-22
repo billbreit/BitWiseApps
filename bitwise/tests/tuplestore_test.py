@@ -85,6 +85,10 @@ if __name__ == "__main__":
     ls.index_attr("address")
     ls.index_attr("num_of_RPZeros")
     nl()
+    
+    print("ls.store[0][2] ", ls.store[0][2], \
+          '#  note reversed from get')
+    nl()
 
     print("ls.get(2, 'name') -> ", ls.get(2, "name"))
     print("ls.get(4, 'address') -> ", ls.get(4, "address"))

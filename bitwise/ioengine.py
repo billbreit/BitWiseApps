@@ -1,8 +1,8 @@
 """
 module:     ioengine
-version:    v0.0.3
+version:    v0.6.0
 sourcecode: https://github.com/billbreit/BitWiseApps
-copyleft:   2025 by Bill Breitmayer
+copyleft:   2026 by Bill Breitmayer
 licence:    GNU GPL v3 or above
 author:     Bill Breitmayer
 
@@ -11,9 +11,10 @@ IOEngine is a prototype of a process engine (driver) for an IOMap.
 IOEngine is a state-transition engine (driver) for the actions defined in
 an IOMap.  IOEngine drives an IOMap, like a multi-step process engine.
 
-The basic flow is from a values dictionary binding to evaluaions of conditions
-using the values to actions using the conditions as triggers to perform the
-action.
+The basic flow is
+    from a dictionary binding specific keys to values
+    to evaluations of conditions using the keys and values
+    to actions using the conditions as triggers to perform the action.
 
 Keys ( event is values_changed > 0 in values dict )
    - used in ->  Conditions
@@ -35,7 +36,7 @@ There are two distinct types of logic engine:
 Transactor engine that retests all actions and conditions every cycle
 
 Monitor engine that only retests actions where either:
-- changed values change conditions in actions triggers 
+- changed values change conditions in actions triggers
 - actions that are running and no trigger conditions have changed from
   true to false, in other words, continuing actions from the last cycle.
 
@@ -55,8 +56,8 @@ from jfloader import JSONFileLoader
 
 from lib.core.utils import is_micropython
 from lib.core.gentools import chain
-from lib.core.bitops import power2, bit_indexes, diff, diffTrue, \
-                            diffFalse, all_of, none_of, bitslice_set
+from lib.core.bitops import power2, bit_indexes, diff, diffTrue, diffFalse, \
+                            all_of, none_of, bitslice_set, bit_count
 
 from lib.evaluator import Evaluator, Condition
 
@@ -118,8 +119,9 @@ IOEngineDef = namedtuple('IOEngineDef', ioenames)
 # Action Def for:
 #  name: str - action key, default Run('action') unless overriden in script.
 #  conditions / trigger conditions: list[Cond]|list[list[Cond]]
-#  script:list[SetVal|Run] -  list of script command, overrides Run('action').
-#  Not implemeted yet.
+#  script:list[SetVal|Run] - list of script command, overrides default
+#  Run('action name').
+#  Not implemeted yet.  Maybe post-conditions ?
 
 ActionDef = namedtuple('ActionDef', ['name', 'conditions', 'script'])
 
@@ -720,7 +722,7 @@ class TransactorEngine(IOEngineBase):
 
     def _find_actions_to_test(self):
         """Test all actions."""
-        
+
         return range(len(self.action_trigger_xref))
 
     def run_cycle(self):
@@ -855,30 +857,33 @@ class TransactorEngine(IOEngineBase):
         out('')
 
         return '\n'.join(einfo)
- 
+
 saved_actions = 0   # action tests saved by using monitor alg vs. transactor, kludgy
-        
+
 class MonitorEngine(IOEngineBase):
-    """Monitor Engine is optimized [needs testing] for rulsets larger
-       than 20-30 where data values and condition using the values,
-       for floats particularly, that may not change from one binding
-       cycle to the next.
+    """Monitor Engine is optimized for rulsets larger than 20-30 rules  
+       [needs testing] where data values change, floats particularly, but
+       the conditions that use them may not change from one binding cycle
+       to the next.
+       It breaks the strict O(N^2) of the Transactor model at the cost
+       of significant overhead.
     """
 
     # Attrs exported in to_dict method
     _export_attrs = ['mapper', 'evaluator', 'conditions', 'read_keys',
                      'cond_macros', 'conflict_sets', 'condition_set',
                      'action_trigger_xref', 'cond_actions_xref', 'key_conds_xref',
-                     'cond_keys_xref', 'keys_used', 'last_known_cond_evals' ]
+                     'cond_keys_xref', 'keys_used', 'actions_last_cycle',
+                     'last_known_cond_evals' ]
 
     def __init__(self, *args, **kwargs):
 
         super().__init__(*args, **kwargs )
-        
+
         """ Actions run on the last cycle, if index not in diffFalse, still True,
             add slot to action tests """
-        
-        self.actions_last_cycle: list[int] = []     # note is stateful 
+
+        self.actions_last_cycle: list[int] = []     # note is stateful
 
         # action-to-cond(trigger) xref,when int matches current eval, do action
 
@@ -914,7 +919,7 @@ class MonitorEngine(IOEngineBase):
 
     def _find_actions_to_test(self) -> list[int]:
         """For 'monitor mode' engine, there are two basic situations:
-        
+
            The first situation only binds net changes and their dependencies.
            Find *potentially* changed triggers for actions.
 
@@ -923,32 +928,32 @@ class MonitorEngine(IOEngineBase):
 
            Returns a list of action indexes for re-test in action_trigger_xref.
            The action trigger may fire ( match ) or not.
-           
+
            The second situtation is where the are no changed value keys but
            an action that ran last cycle has no conditions that went from True
            to False.  There are no changes so keep going ... in this case,
            the action will always trigger.
-           
+
            It's big, complicated and a bit messy. In most situations,
            Transactor may perform better except when:
            - low volatility in underlying values
            - many rules ( >30 ) but only a few conditions change each cycle,
              due to narrow value ranges, for instance.
         """
-        
+
         def find_changed_keys() -> list[int]:
-        
+
             return [ self.values.vkeys[index] for index in
             bit_indexes(self.values.changed & self.keys_used)]
-            
+
         def find_changed_conditions(changed_keys:list[str]) -> int:
             conds_changed = 0
             for key in changed_keys:
                 conds_changed |= self.key_conds_xref[key]
             return conds_changed
-                
+
         def evaluate_changed_conditions(conds_changed:int) -> int:
-        
+
             new_cond_evals = self.cond_evals
 
             # Set bit with result of eval ( eval -> True = 1, False = 0 )
@@ -960,17 +965,17 @@ class MonitorEngine(IOEngineBase):
                                      1,
                                      int(self.evaluate_cond(
                                            self.condition_set[cond_index])))
-                                           
+
             return new_cond_evals
-            
+
         def find_changed_actions(cond_eval_diff_true: int) -> int:
             actions_changed = 0
             for cond_index in bit_indexes(cond_eval_diff_true):
                 if EDEBUG: print(f'  cond {cond_index} {self.cond_actions_xref[cond_index]:010b}')
                 actions_changed |= self.cond_actions_xref[cond_index]
-                
+
             return actions_changed
-            
+
 
         if EDEBUG: print('--> finding actions to test\n')
 
@@ -983,7 +988,7 @@ class MonitorEngine(IOEngineBase):
         if EDEBUG:
             print('Keys changed:         ', self.values.keys_changed())
             print('Keys changed and used ', changed_keys)
-            
+
 
         # map value dict keys to conditions ( where used ), accumulate
 
@@ -995,25 +1000,26 @@ class MonitorEngine(IOEngineBase):
 
         if EDEBUG:
             print(f'Conditions changed:   {conds_changed:010b}')
+            print(f'Evaluating {bit_count(conds_changed)} out of {len(self.condition_set)} conditions')
             print()
-            
+
         if conds_changed:  # conditions changed
             new_cond_evals = evaluate_changed_conditions(conds_changed)
         else:
             new_cond_evals = self.cond_evals
-            
+
         # evaluate potentially changed conditions
- 
+
         old_cond_evals = self.cond_evals
         self.last_known_cond_evals = self.cond_evals
 
         if EDEBUG: print()
 
         cond_eval_diff= diff(self.cond_evals, new_cond_evals)
-        
-        # new evals to 0->1, filter out 1->0, will not tigger action 
-        cond_eval_diff_t = diffTrue(self.cond_evals, new_cond_evals)
-        cond_eval_diff_f = diffFalse(self.cond_evals, new_cond_evals)
+
+        # new evals to 0->1, filter out 1->0, will not tigger action
+        diff_true = diffTrue(self.cond_evals, new_cond_evals)
+        diff_false = diffFalse(self.cond_evals, new_cond_evals)
 
         # On first pass, need cond diffs from changed keys to get actions,
         # but won't bind other T/F cond evals, force init.
@@ -1030,37 +1036,38 @@ class MonitorEngine(IOEngineBase):
             print(f'old_cond_evals:      {old_cond_evals:10b}')
             print(f'new_cond_evals:      {new_cond_evals:10b}')
             print(f'cond_eval_diff:      {cond_eval_diff:10b}')
-            print(f'cond_eval_diffTrue:  {cond_eval_diff_t:10b}')
-            print(f'cond_eval_diffFalse: {cond_eval_diff_f:10b}')
+            print(f'cond_eval_diffTrue:  {diff_true:10b}')
+            print(f'cond_eval_diffFalse: {diff_false:10b}')
             print()
 
-        if cond_eval_diff_t == 0:  # no change to cond eval, no actions
+        if diff_true == 0:  # no change to f->t cond eval, no actions
             if EDEBUG: print('--> No conditions changed.')
             actions_changed = 0
         else:
             # map changed conditions to actions where used, accumulate
             if EDEBUG: print('--> Find changed actions')
-            actions_changed = find_changed_actions(cond_eval_diff_t)
+            actions_changed = find_changed_actions(diff_true)
 
-            
+
         # find action run last cycle with no changed conditions,
         # they are still still true, that is action.conditions not in
-        # diffFalse. This is backchaining rather that forwardchaining.
-        
+        # diff_false. This is more like backward chaining from goals than
+        # forward chaining from changes of values.
+
         actions_to_test: list[int] = bit_indexes(actions_changed)
-        
+
         if EDEBUG: print(f'Find continuing actions - last actions {self.actions_last_cycle}')
-       
-        if EDEBUG: print(f'diffFalse = {bin(cond_eval_diff_f)}') 
+
+        if EDEBUG: print(f'diffFalse = {bin(diff_false)}')
         for slot in self.actions_last_cycle:   # if any
-            if none_of(self.action_trigger_xref[slot][1], cond_eval_diff_f):
+            if none_of(self.action_trigger_xref[slot][1], diff_false):
                 if slot not in actions_to_test:
                     if EDEBUG:  print(f'Adding continued action {slot} to test actions' )
                     actions_to_test.append(slot)  # redundant, will always succeed
-                    
-        return actions_to_test        
-         
-       
+
+        return actions_to_test
+
+
     def run_cycle(self):
         """Run a binding cycle for iomapper.  This is the main entry
            point into IOEngine.
@@ -1080,9 +1087,7 @@ class MonitorEngine(IOEngineBase):
         if EDEBUG:
             print('# Monitor Evaluation  ( evaluate by changes )')
 
-        # test engine type.  If 'monitor', else range(len(action_trigger_xref))
-
-        changed_actions = self._find_actions_to_test()
+        changed_actions = self._find_actions_to_test()  # versus Transactor
         self.actions_last_cycle = []  # consumed
 
         if EDEBUG:
@@ -1094,11 +1099,7 @@ class MonitorEngine(IOEngineBase):
 
         actions = []
 
-        # changed_keys = list(set(self.values.keys_changed()).
-        #                  intersection(set(self.key_conds_xref.keys())))
-
         if changed_actions:
-            if EDEBUG: print('Changed actions ', changed_actions)
 
             if EDEBUG:
                 print('Evaluated conditions: ', bin(self.cond_evals))
@@ -1127,10 +1128,8 @@ class MonitorEngine(IOEngineBase):
                     raise IOEngineError(f'Conflicting actions in action list ', actions)
 
         for action in actions:
-            if EDEBUG: print('Adding action to agenda: ', action)
+            if EDEBUG: print(f'Adding action to agenda: {action}')
             self.add_agenda(Run(action))
-
-
 
     def engine_info(self):
 
@@ -1178,7 +1177,7 @@ class MonitorEngine(IOEngineBase):
         out('conflict sets: list[set]')
         out(f'  {self.conflict_sets}')
         out('')
-        
+
         out(f'actions_last_cycle:    {self.actions_last_cycle}')
         out(f'last_known_cond_evals: {bin(self.last_known_cond_evals)}')
         out('')
@@ -1209,7 +1208,7 @@ class MonitorEngine(IOEngineBase):
 
 
         return '\n'.join(einfo)
-        
+
 
 class RuleSetLoader(JSONFileLoader):
     """Load/save a rule set from a json file.
@@ -1365,7 +1364,7 @@ if __name__ == '__main__':
                   'fan_off': [Condition('fan_state', 'eq', 'fan_ON' ),
                               Condition('switch_state', 'eq', 'switch_OFF'),
                               Condition('room_temp', 'lt', 'lower_limit')],
-                              
+
                   'always_run' : [Condition('always_run', 'eq', True )]
                   }
 
@@ -1388,7 +1387,7 @@ if __name__ == '__main__':
 
             print('### Running cycle:', n, '\n')
             ioe.run_cycle()
-            
+
             if n == 2:
                 print('-> Injecting set always_run True into agenda')
                 ioe.add_agenda(SetVal('always_run', True))
@@ -1398,7 +1397,7 @@ if __name__ == '__main__':
                 print('-> Injecting switch_on into agenda')
                 ioe.add_agenda(Run('switch_on'))
                 print()
-                
+
             if n == 6:
                 print('-> Injecting set always_run False into agenda')
                 ioe.add_agenda(SetVal('always_run', False))
@@ -1476,29 +1475,29 @@ if __name__ == '__main__':
     print('Run engine 3 cycles ... see if it still works \n')
 
     erun(ioeng2, 3)
-    
-    print('End YtansactorEngine from restored json file \n')
-    
+
+    print('End TransactorEngine from restored json file \n')
+
     del(ioeng2, iom)
-    
+
     print('=====  Creating MonitorEngine instance ===== \n')
-    
+
     iom = BasicFanIOMapper()
-    
+
     ioeng3 = MonitorEngine(iom,
                            conditions=a_conditions,
                            conflict_sets=conflicts)
 
     checkstats(ioeng3.values)
-    
+
     print('Run MonitorEngine 8 cycles  \n')
 
     erun(ioeng3, 8)
 
-        
+
     print('End Monitor Engine test\n')
-    
-    
+
+
 
 
     print('THE END')

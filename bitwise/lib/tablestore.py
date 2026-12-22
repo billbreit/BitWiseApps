@@ -1,8 +1,8 @@
 """
 module:     tablestore
-version:    v0.4.4
+version:    v0.6.0
 sourcecode: https://github.com/billbreit/BitWiseApps
-copyleft:   2024 by Bill Breitmayer
+copyleft:   2026 by Bill Breitmayer
 licence:    GNU GPL v3 or above
 author:     Bill Breitmayer
 
@@ -54,7 +54,7 @@ Arduino Nano ESP32.
 
 """
 
-import os
+import os, sys
 
 import json
 from collections import namedtuple, OrderedDict
@@ -64,12 +64,17 @@ try:
     # print('abs path found')
 except ImportError:
     from lib.tuplestore import TupleStore, datetime, timestamp
+    
+try:
+    import evaluator
+except ImportError:
+    import lib.evaluator
 
 try:
     from core.fsutils import path_exists, path_separator
 except ImportError:
     from lib.core.fsutils import path_exists, path_separator
-
+    
 
 """TableDef - Table Definition,
      tname:str, used for tuple name, and if subclassed and used in db,
@@ -99,12 +104,27 @@ class TableStoreError(Exception):
 
 
 class TableStore(TupleStore):
+    """ Main data-holding class, similar tp database table.
+    
+        If _tdef is None, then the TableDef parameter defines the table
+        instance.  If _tdef not None, TableStore is subclassed or 
+        rather 'specialized' with a pre-canned definition.  
+        
+        If subclassed as part of a DataStore, the db will use the table class
+        _constructor method to build the table instance.  Note the delete
+        method to remove the tangle of db/table references
+            
+        Access any db table instance with either db.table('tablename')
+        or db.tablename
+    """
 
-    _tdef: TableDef = None   # If _tdef not None, TableStore is subclassed.
-                             # If subclassed as part of db, db will use table
-                             # subclass instance in _constructor method.
-                             # Access any db table instance with either
-                             # db.table('tablename') or db.tablename
+    _tdef: TableDef = None
+    
+    """new feature, optional validation for column values ex. 'xyz' is typed
+       as int with validations -> {'xyz: [['gte', 0], ['lt', 1000000]]}
+    """   
+                             
+    _validations: dict[str, list[list[str, 'Any']]]  # single val can be list 
 
     def __init__(self, tdef: TableDef = None, db: 'DataStore' = None):
         """ Based on TupleStore with:

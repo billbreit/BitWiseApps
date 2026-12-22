@@ -1,6 +1,7 @@
 """Official MicroPython community version, with updates from WFB """
 
-""" ? Doesn't take keywords on Micro, works fine on 3.9 """
+""" ? Doesn't take keywords on MicroPython, works fine on 3.9+ """
+
 def partial(func, *args, **kwargs):
     def _partial(*more_args, **more_kwargs):
         kw = kwargs.copy()

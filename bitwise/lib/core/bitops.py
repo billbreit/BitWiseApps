@@ -1,11 +1,10 @@
 """A Collection of Bit Logic Functions.
 
    Part of https://github.com/billbreit/BitWiseApps.
-   For mixed bitwise and boolean operations, always use brackets !"""
+   Some unique features but not licenced, is public domain
+   For mixed bitwise and boolean operations, always use parenthesis !"""
 
 import math
-
-
 
 """### Basic Bit Functions for Python versions and MicroPython ###
 
@@ -116,9 +115,9 @@ except AttributeError as e:    # micropython or < py3.10
 """ ### General Bit Manipulation and Logic Functions ### """
 
 def is_bitint( n: int ) -> bool:
-    """Test for basic bit integer type, a non-negative integer.  This is primarily
-       a ones-complement interpretation for indexing into lists.
-       Maybe a size limit, bit_length < 500: can get seriously non-linear.
+    """Test for basic bit integer type, a non-negative integer.  This is
+       primarily a ones-complement interpretation for indexing into lists.
+       Maybe a size limit, bit_length > 500 can get seriously non-linear. 
     """
 
     if not isinstance(n, int) or n < 0:
@@ -290,7 +289,9 @@ def bit_insert(bint: int, index: int, value: int = 0) -> int:
     
     
 """ Multi-bit/Bitslice operations, optimized, faster than theoretical limit,
-    possibly due to hardware int vectorization support."""
+    possibly due to hardware int vectorization support. Or pipelining ?
+    Could also be underestimating loop effects in perf. tests of bitwise ops.
+    """
 
 def bitslice_get(bint: int, index: int, bit_len: int) -> int:
     """Return bitlength bits at index."""  

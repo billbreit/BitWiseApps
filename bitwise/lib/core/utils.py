@@ -1,5 +1,5 @@
-"""Mostly python/micropython compatiblity, testing """
-
+"""Mostly for python/micropython compatiblity, still testing,
+   will be expanded in future. """
 
 
 import sys, os
